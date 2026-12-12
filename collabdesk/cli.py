@@ -9,6 +9,7 @@ from . import __version__
 from .analytics import stats
 from .db import DB, STAGES
 from .documents import invoice_html, mediakit_html
+from .importer import import_stats_csv
 from .rates import DELIVERABLES, NICHES, estimate_rate, rate_card
 
 
@@ -37,6 +38,18 @@ def seed_demo(db):
     print(f"Demo data seeded (brands {b1},{b2}; deals {d1},{d2}).")
 
 
+def _do_import(db, src, platform=None):
+    """Import stats from a CSV path ('-' reads stdin). Prints profile JSON."""
+    source = sys.stdin if src == "-" else src
+    try:
+        profile = import_stats_csv(db, source, platform=platform)
+    except (OSError, ValueError) as e:
+        print(f"import failed: {e}", file=sys.stderr)
+        return 2
+    print(json.dumps(profile, indent=2))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="collabdesk",
                                  description="Creator brand-deal backend")
@@ -45,7 +58,14 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("demo", help="seed demo data")
-    p = sub.add_parser("profile"); p.add_argument("action", choices=["set", "show"])
+    p = sub.add_parser("import", help="import YouTube/Instagram stats CSV "
+                                     "into the profile")
+    p.add_argument("src", help="CSV file path, or - for stdin")
+    p.add_argument("--platform", help="youtube or instagram (auto-detected "
+                                      "from the file when omitted)")
+    p = sub.add_parser("profile")
+    p.add_argument("action", choices=["set", "show", "import"])
+    p.add_argument("file", nargs="?", help="CSV file for 'profile import'")
     for f in ("name handle platform niche email upi_id gstin city bio").split():
         p.add_argument(f"--{f.replace('_', '-')}")
     p.add_argument("--followers", type=int); p.add_argument("--avg-views", type=int)
@@ -98,8 +118,15 @@ def main(argv=None):
     try:
         if a.cmd == "demo":
             seed_demo(db)
+        elif a.cmd == "import":
+            return _do_import(db, a.src, a.platform)
         elif a.cmd == "profile":
-            if a.action == "show":
+            if a.action == "import":
+                if not a.file:
+                    print("import failed: profile import needs a CSV file",
+                          file=sys.stderr); return 2
+                return _do_import(db, a.file, a.platform)
+            elif a.action == "show":
                 print(json.dumps(db.profile(), indent=2))
             else:
                 kw = {k: v for k, v in vars(a).items()

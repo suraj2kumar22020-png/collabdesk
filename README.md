@@ -15,6 +15,7 @@ Brand deals are the main income for most mid-tier creators, yet the workflow is 
 ## Features
 
 - **Profile + media kit** — one-page HTML media kit with stats and rate card
+- **CSV stats import**: import YouTube Studio / Instagram insights exports to update followers, avg views and engagement (see `examples/`)
 - **Rate estimator** — CPM-based ranges by niche, deliverable, engagement
 - **Deal pipeline** — inbound → negotiating → agreed → in production → delivered → invoiced → paid (or lost)
 - **Deliverables tracker** — due dates, links, overdue detection
@@ -41,6 +42,7 @@ python3 -m collabdesk profile set --name "Your Name" --handle @you \
   --platform YouTube --niche tech --followers 250000 --avg-views 80000 \
   --engagement-rate 4.5 --upi-id you@upi --email hello@example.com
 python3 -m collabdesk mediakit --out mediakit.html
+python3 -m collabdesk import youtube_stats.csv   # or: profile import <file>, '-' for stdin
 python3 -m collabdesk rate --deliverable dedicated_video
 python3 -m collabdesk brand add "Acme Gadgets" --contact Priya --email priya@acme.example
 python3 -m collabdesk deal add "60s integration" --brand 1 --amount 60000 --deadline 2026-12-20
